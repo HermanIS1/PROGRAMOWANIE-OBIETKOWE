@@ -130,5 +130,10 @@ int main()
     else
         cout << "  Niepoprawny wielomian\n";
 
+    cout << "\n[10] Klasa Jednomian jako potomna klasy Wielomian\n";
+    Jednomian o(5, 3);
+
+    cout << "Jednomian: " << o;
+
     return 0;
 }

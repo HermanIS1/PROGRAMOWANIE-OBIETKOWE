@@ -444,9 +444,13 @@ Wielomian &Wielomian::operator/=(const Wielomian &w)
     {
         nowaT[k] = dzielna[k + w.stopien] / w.wsp[w.stopien];
 
+        Jednomian skladnik(nowaT[k], k);
+
+        Wielomian iloczyn = w * skladnik;
+
         for (int i = 0; i <= w.stopien; i++)
         {
-            dzielna[i + k] -= w.wsp[i] * nowaT[k];
+            dzielna[i + k] -= iloczyn[i + k];
         }
 
         dzielna[k + w.stopien] = 0;
@@ -648,4 +652,17 @@ istream &operator>>(istream &wej, Wielomian &w)
     getline(wej >> ws, napis);
     w = Wielomian(napis.c_str());
     return wej;
+}
+
+Wielomian UtworzJednomian(double wspolczynniki, int stopien)
+{
+    double tab[stopien + 1]{};
+    tab[stopien] = wspolczynniki;
+
+    return Wielomian(tab, stopien + 1);
+}
+
+Jednomian::Jednomian(double wspolczynniki, int stopien)
+    : Wielomian(UtworzJednomian(wspolczynniki, stopien))
+{
 }

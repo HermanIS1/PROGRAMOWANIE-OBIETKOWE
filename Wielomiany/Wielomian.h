@@ -62,3 +62,9 @@ void pomidOdstepy(const char *&napis);
 int rozpoznajStopien(const char napis[]);
 const char *analizujJednomian(const char napis[], int stopien, double wsp[]);
 int analizujJednomiany(const char napis[], int stopien, double wsp[]);
+
+class Jednomian : public Wielomian
+{
+public:
+    Jednomian(double wspolczynniki, int stopien);
+};
