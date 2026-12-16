@@ -151,7 +151,53 @@ int analizujJednomiany(const char napis[], int stopien, double wsp[])
     return 1;
 }
 
-Wielomian Wielomian::Pochodna() const
+BazaWielomianu::BazaWielomianu(int stopien, bool poprawny)
+{
+    BazaWielomianu::stopien = stopien;
+    BazaWielomianu::poprawny = poprawny;
+}
+
+void BazaWielomianu::Pokaz(ostream &wyj) const
+{
+    bool pierwszy = true;
+
+    for (int i = stopien; i >= 0; i--)
+    {
+        double wspolczynnik = (*this)[i];
+
+        if (wspolczynnik == 0)
+            continue;
+
+        if (!pierwszy)
+            wyj << (wspolczynnik < 0 ? " - " : " + ");
+        else if (wspolczynnik < 0)
+            wyj << "-";
+
+        double wartosc = wspolczynnik < 0
+                             ? -wspolczynnik
+                             : wspolczynnik;
+
+        if (i == 0 || wartosc != 1)
+            wyj << wartosc;
+
+        if (i > 0)
+        {
+            wyj << "x";
+
+            if (i > 1)
+                wyj << "^" << i;
+        }
+
+        pierwszy = false;
+    }
+
+    if (pierwszy)
+        wyj << "0";
+
+    wyj << endl;
+}
+
+Wielomian BazaWielomianu::Pochodna() const
 {
     if (stopien == 0)
     {
@@ -162,10 +208,20 @@ Wielomian Wielomian::Pochodna() const
     double *nowaWsp = new double[stopien];
 
     for (int i = 1; i <= stopien; i++)
-        nowaWsp[i - 1] = wsp[i] * i;
+        nowaWsp[i - 1] = (*this)[i] * i;
 
     Wielomian wynik(nowaWsp, stopien);
     delete[] nowaWsp;
+    return wynik;
+}
+
+double BazaWielomianu::operator()(double punkt) const
+{
+    double wynik = (*this)[stopien];
+
+    for (int i = stopien - 1; i >= 0; i--)
+        wynik = wynik * punkt + (*this)[i];
+
     return wynik;
 }
 
@@ -232,15 +288,22 @@ Wielomian::Wielomian(const double tab[], int liczba)
     Normalizuj();
 }
 
-Wielomian::Wielomian(const Wielomian &w)
+Wielomian::Wielomian(const BazaWielomianu &w)
+    : BazaWielomianu(w)
 {
-    stopien = w.stopien;
+    wsp = new double[stopien + 1];
+
+    for (int i = 0; i <= stopien; i++)
+        wsp[i] = w[i];
+}
+
+Wielomian::Wielomian(const Wielomian &w)
+    : BazaWielomianu(w)
+{
     wsp = new double[stopien + 1];
 
     for (int i = 0; i <= stopien; i++)
         wsp[i] = w.wsp[i];
-
-    poprawny = w.poprawny;
 }
 
 Wielomian::~Wielomian()
@@ -248,230 +311,154 @@ Wielomian::~Wielomian()
     delete[] wsp;
 }
 
-void Wielomian::Pokaz(ostream &wyj) const
+Wielomian &Wielomian::operator+=(const BazaWielomianu &w)
 {
-    bool pierwszy = true;
-
-    for (int i = (int)stopien; i >= 0; i--)
+    if (stopien < w.Stopien())
     {
-        double wspolczynnik = wsp[i];
-
-        if (wspolczynnik == 0)
-            continue;
-
-        if (!pierwszy)
-            wyj << (wspolczynnik < 0 ? " - " : " + ");
-        else if (wspolczynnik < 0)
-            wyj << "-";
-
-        double wartosc = wspolczynnik < 0
-                             ? -wspolczynnik
-                             : wspolczynnik;
-
-        if (i == 0 || wartosc != 1)
-            wyj << wartosc;
-
-        if (i > 0)
-        {
-            wyj << "x";
-
-            if (i > 1)
-                wyj << "^" << i;
-        }
-
-        pierwszy = false;
-    }
-
-    if (pierwszy)
-        wyj << "0";
-
-    wyj << endl;
-}
-
-Wielomian &Wielomian::operator+=(const Wielomian &w)
-{
-    if (stopien < w.stopien)
-    {
-        double *nowaT = new double[w.stopien + 1];
+        double *nowaT = new double[w.Stopien() + 1];
 
         for (int i = 0; i <= stopien; ++i)
             nowaT[i] = wsp[i];
 
-        for (int i = stopien + 1; i <= w.stopien; i++)
+        for (int i = stopien + 1; i <= w.Stopien(); i++)
             nowaT[i] = 0;
 
         delete[] wsp;
 
         wsp = nowaT;
-        stopien = w.stopien;
+        stopien = w.Stopien();
     }
 
-    for (int i = 0; i <= w.stopien; i++)
-        wsp[i] += w.wsp[i];
+    for (int i = 0; i <= w.Stopien(); i++)
+        wsp[i] += w[i];
 
-    poprawny = poprawny && w.poprawny;
+    poprawny = poprawny && w.Poprawny();
 
     Normalizuj();
 
     return *this;
 }
 
-Wielomian Wielomian::operator+(const Wielomian &w) const
+Wielomian &Wielomian::operator-=(const BazaWielomianu &w)
 {
-    Wielomian wynik(*this);
-
-    wynik += w;
-
-    return wynik;
-}
-
-Wielomian &Wielomian::operator-=(const Wielomian &w)
-{
-    if (stopien < w.stopien)
+    if (stopien < w.Stopien())
     {
-        double *nowaT = new double[w.stopien + 1];
+        double *nowaT = new double[w.Stopien() + 1];
 
         for (int i = 0; i <= stopien; i++)
             nowaT[i] = wsp[i];
 
-        for (int i = stopien + 1; i <= w.stopien; i++)
+        for (int i = stopien + 1; i <= w.Stopien(); i++)
             nowaT[i] = 0;
 
         delete[] wsp;
 
         wsp = nowaT;
-        stopien = w.stopien;
+        stopien = w.Stopien();
     }
 
-    for (int i = 0; i <= w.stopien; i++)
-        wsp[i] -= w.wsp[i];
+    for (int i = 0; i <= w.Stopien(); i++)
+        wsp[i] -= w[i];
 
-    poprawny = poprawny && w.poprawny;
+    poprawny = poprawny && w.Poprawny();
 
     Normalizuj();
 
     return *this;
 }
 
-Wielomian Wielomian::operator-(const Wielomian &w) const
+Wielomian &Wielomian::operator*=(const BazaWielomianu &w)
 {
-    Wielomian wynik(*this);
+    double *nowaT = new double[stopien + w.Stopien() + 1];
 
-    wynik -= w;
-
-    return wynik;
-}
-
-Wielomian &Wielomian::operator*=(const Wielomian &w)
-{
-    double *nowaT = new double[stopien + w.stopien + 1];
-
-    for (int i = 0; i <= stopien + w.stopien; i++)
+    for (int i = 0; i <= stopien + w.Stopien(); i++)
         nowaT[i] = 0;
 
     for (int i = 0; i <= stopien; i++)
     {
-        for (int j = 0; j <= w.stopien; j++)
+        for (int j = 0; j <= w.Stopien(); j++)
         {
-            nowaT[i + j] += wsp[i] * w.wsp[j];
+            nowaT[i + j] += wsp[i] * w[j];
         }
     }
 
     delete[] wsp;
 
     wsp = nowaT;
-    stopien = stopien + w.stopien;
-    poprawny = poprawny && w.poprawny;
+    stopien = stopien + w.Stopien();
+    poprawny = poprawny && w.Poprawny();
 
     Normalizuj();
 
     return *this;
 }
 
-Wielomian Wielomian::operator*(const Wielomian &w) const
-{
-    Wielomian wynik(*this);
-
-    wynik *= w;
-
-    return wynik;
-}
-
-Wielomian &Wielomian::operator/=(const Wielomian &w)
+Wielomian &Wielomian::operator/=(const BazaWielomianu &w)
 {
     bool zerowy = true;
 
-    for (int i = 0; i <= w.stopien; i++)
+    for (int i = 0; i <= w.Stopien(); i++)
     {
-        if (w.wsp[i] != 0)
+        if (w[i] != 0)
             zerowy = false;
     }
 
-    if (zerowy || !w.poprawny)
+    if (zerowy || !w.Poprawny())
     {
         poprawny = false;
         return *this;
     }
 
-    if (w.wsp[w.stopien] == 0)
+    if (w[w.Stopien()] == 0)
     {
         poprawny = false;
         return *this;
     }
 
-    if (stopien < w.stopien)
+    if (stopien < w.Stopien())
     {
         delete[] wsp;
 
         wsp = new double[1];
         wsp[0] = 0;
         stopien = 0;
-        poprawny = poprawny && w.poprawny;
+        poprawny = poprawny && w.Poprawny();
 
         return *this;
     }
 
-    double *nowaT = new double[stopien - w.stopien + 1];
+    double *nowaT = new double[stopien - w.Stopien() + 1];
     double *dzielna = new double[stopien + 1];
 
-    for (int i = 0; i <= stopien - w.stopien; i++)
+    for (int i = 0; i <= stopien - w.Stopien(); i++)
         nowaT[i] = 0;
 
     for (int i = 0; i <= stopien; i++)
         dzielna[i] = wsp[i];
 
-    for (int k = stopien - w.stopien; k >= 0; k--)
+    for (int k = stopien - w.Stopien(); k >= 0; k--)
     {
-        nowaT[k] = dzielna[k + w.stopien] / w.wsp[w.stopien];
+        nowaT[k] = dzielna[k + w.Stopien()] / w[w.Stopien()];
 
         Jednomian skladnik(nowaT[k], k);
 
         Wielomian iloczyn = w * skladnik;
 
-        for (int i = 0; i <= w.stopien; i++)
+        for (int i = 0; i <= w.Stopien(); i++)
         {
             dzielna[i + k] -= iloczyn[i + k];
         }
 
-        dzielna[k + w.stopien] = 0;
+        dzielna[k + w.Stopien()] = 0;
     }
 
     delete[] wsp;
     delete[] dzielna;
     wsp = nowaT;
-    stopien -= w.stopien;
-    poprawny = poprawny && w.poprawny;
+    stopien -= w.Stopien();
+    poprawny = poprawny && w.Poprawny();
 
     return *this;
-}
-
-Wielomian Wielomian::operator/(const Wielomian &w) const
-{
-    Wielomian wynik(*this);
-
-    wynik /= w;
-
-    return wynik;
 }
 
 Wielomian &Wielomian::operator=(const Wielomian &w)
@@ -492,81 +479,31 @@ Wielomian &Wielomian::operator=(const Wielomian &w)
     return *this;
 }
 
-Wielomian operator+(const Wielomian &w, double liczba)
-{
-    double tab[1] = {liczba};
-    Wielomian staly(tab, 1);
-
-    return w + staly;
-}
-
-Wielomian operator+(double liczba, const Wielomian &w)
-{
-    return w + liczba;
-}
-
-Wielomian operator-(const Wielomian &w, double liczba)
-{
-    double tab[1] = {liczba};
-    Wielomian staly(tab, 1);
-
-    return w - staly;
-}
-
-Wielomian operator-(double liczba, const Wielomian &w)
-{
-    double tab[1] = {liczba};
-    Wielomian staly(tab, 1);
-
-    return staly - w;
-}
-
-Wielomian operator*(const Wielomian &w, double liczba)
-{
-    double tab[1] = {liczba};
-    Wielomian staly(tab, 1);
-
-    return w * staly;
-}
-
-Wielomian operator*(double liczba, const Wielomian &w)
-{
-    return w * liczba;
-}
-
-Wielomian operator/(const Wielomian &w, double liczba)
-{
-    double tab[1] = {liczba};
-    Wielomian staly(tab, 1);
-
-    return w / staly;
-}
-
-Wielomian &Wielomian::operator%=(const Wielomian &w)
+Wielomian &Wielomian::operator%=(const BazaWielomianu &w)
 {
     bool zerowy = true;
 
-    for (int i = 0; i <= w.stopien; i++)
+    for (int i = 0; i <= w.Stopien(); i++)
     {
-        if (w.wsp[i] != 0)
+        if (w[i] != 0)
             zerowy = false;
     }
 
-    if (zerowy || !w.poprawny)
+    if (zerowy || !w.Poprawny())
     {
         poprawny = false;
         return *this;
     }
 
-    if (w.wsp[w.stopien] == 0)
+    if (w[w.Stopien()] == 0)
     {
         poprawny = false;
         return *this;
     }
 
-    if (stopien < w.stopien)
+    if (stopien < w.Stopien())
     {
-        poprawny = poprawny && w.poprawny;
+        poprawny = poprawny && w.Poprawny();
         return *this;
     }
 
@@ -576,19 +513,19 @@ Wielomian &Wielomian::operator%=(const Wielomian &w)
     for (int i = 0; i <= stopien; i++)
         reszta[i] = wsp[i];
 
-    for (int k = aktStopien - w.stopien; k >= 0; k--)
+    for (int k = aktStopien - w.Stopien(); k >= 0; k--)
     {
-        double mnoznikDzielnika = reszta[k + w.stopien] / w.wsp[w.stopien];
+        double mnoznikDzielnika = reszta[k + w.Stopien()] / w[w.Stopien()];
 
-        for (int i = 0; i <= w.stopien; i++)
+        for (int i = 0; i <= w.Stopien(); i++)
         {
-            reszta[i + (k)] -= w.wsp[i] * mnoznikDzielnika;
+            reszta[i + (k)] -= w[i] * mnoznikDzielnika;
         }
 
-        reszta[k + w.stopien] = 0;
+        reszta[k + w.Stopien()] = 0;
     }
 
-    aktStopien = w.stopien - 1;
+    aktStopien = w.Stopien() - 1;
 
     delete[] wsp;
 
@@ -607,29 +544,11 @@ Wielomian &Wielomian::operator%=(const Wielomian &w)
             wsp[i] = reszta[i];
     }
 
-    poprawny = poprawny && w.poprawny;
+    poprawny = poprawny && w.Poprawny();
 
     delete[] reszta;
     Normalizuj();
     return *this;
-}
-
-Wielomian Wielomian::operator%(const Wielomian &w) const
-{
-    Wielomian wynik(*this);
-    wynik %= w;
-
-    return wynik;
-}
-
-double Wielomian::operator()(double punkt) const
-{
-    double wynik = wsp[stopien];
-
-    for (int i = stopien - 1; i >= 0; i--)
-        wynik = wynik * punkt + wsp[i];
-
-    return wynik;
 }
 
 double Wielomian::operator[](int i) const
@@ -640,7 +559,205 @@ double Wielomian::operator[](int i) const
     return wsp[i];
 }
 
-ostream &operator<<(ostream &wyj, const Wielomian &w)
+void Jednomian::Normalizuj()
+{
+    if (wsp == 0)
+        stopien = 0;
+}
+
+Jednomian::Jednomian(double wspolczynnik, int stopien)
+    : BazaWielomianu(stopien)
+{
+    wsp = wspolczynnik;
+
+    if (stopien < 0)
+    {
+        wsp = 0;
+        poprawny = false;
+    }
+
+    Normalizuj();
+}
+
+double Jednomian::operator[](int i) const
+{
+    if (i != stopien)
+        return 0;
+
+    return wsp;
+}
+
+Jednomian &Jednomian::operator*=(const Jednomian &j)
+{
+    wsp *= j.wsp;
+    stopien += j.stopien;
+    poprawny = poprawny && j.poprawny;
+
+    Normalizuj();
+
+    return *this;
+}
+
+Jednomian &Jednomian::operator/=(const Jednomian &j)
+{
+    if (j.wsp == 0 || !j.poprawny)
+    {
+        poprawny = false;
+        return *this;
+    }
+
+    if (stopien < j.stopien)
+        wsp = 0;
+    else
+    {
+        wsp /= j.wsp;
+        stopien -= j.stopien;
+    }
+
+    Normalizuj();
+
+    return *this;
+}
+
+Jednomian &Jednomian::operator%=(const Jednomian &j)
+{
+    if (j.wsp == 0 || !j.poprawny)
+    {
+        poprawny = false;
+        return *this;
+    }
+
+    if (stopien >= j.stopien)
+        wsp = 0;
+
+    Normalizuj();
+
+    return *this;
+}
+
+Wielomian operator+(const BazaWielomianu &a, const BazaWielomianu &b)
+{
+    Wielomian wynik(a);
+
+    wynik += b;
+
+    return wynik;
+}
+
+Wielomian operator-(const BazaWielomianu &a, const BazaWielomianu &b)
+{
+    Wielomian wynik(a);
+
+    wynik -= b;
+
+    return wynik;
+}
+
+Wielomian operator*(const BazaWielomianu &a, const BazaWielomianu &b)
+{
+    Wielomian wynik(a);
+
+    wynik *= b;
+
+    return wynik;
+}
+
+Wielomian operator/(const BazaWielomianu &a, const BazaWielomianu &b)
+{
+    Wielomian wynik(a);
+
+    wynik /= b;
+
+    return wynik;
+}
+
+Wielomian operator%(const BazaWielomianu &a, const BazaWielomianu &b)
+{
+    Wielomian wynik(a);
+
+    wynik %= b;
+
+    return wynik;
+}
+
+Jednomian operator*(const Jednomian &a, const Jednomian &b)
+{
+    Jednomian wynik(a);
+
+    wynik *= b;
+
+    return wynik;
+}
+
+Jednomian operator/(const Jednomian &a, const Jednomian &b)
+{
+    Jednomian wynik(a);
+
+    wynik /= b;
+
+    return wynik;
+}
+
+Jednomian operator%(const Jednomian &a, const Jednomian &b)
+{
+    Jednomian wynik(a);
+
+    wynik %= b;
+
+    return wynik;
+}
+
+Wielomian operator+(const BazaWielomianu &w, double liczba)
+{
+    return w + Jednomian(liczba, 0);
+}
+
+Wielomian operator+(double liczba, const BazaWielomianu &w)
+{
+    return Jednomian(liczba, 0) + w;
+}
+
+Wielomian operator-(const BazaWielomianu &w, double liczba)
+{
+    return w - Jednomian(liczba, 0);
+}
+
+Wielomian operator-(double liczba, const BazaWielomianu &w)
+{
+    return Jednomian(liczba, 0) - w;
+}
+
+Wielomian operator*(const BazaWielomianu &w, double liczba)
+{
+    return w * Jednomian(liczba, 0);
+}
+
+Wielomian operator*(double liczba, const BazaWielomianu &w)
+{
+    return Jednomian(liczba, 0) * w;
+}
+
+Wielomian operator/(const BazaWielomianu &w, double liczba)
+{
+    return w / Jednomian(liczba, 0);
+}
+
+Jednomian operator*(const Jednomian &j, double liczba)
+{
+    return j * Jednomian(liczba, 0);
+}
+
+Jednomian operator*(double liczba, const Jednomian &j)
+{
+    return Jednomian(liczba, 0) * j;
+}
+
+Jednomian operator/(const Jednomian &j, double liczba)
+{
+    return j / Jednomian(liczba, 0);
+}
+
+ostream &operator<<(ostream &wyj, const BazaWielomianu &w)
 {
     w.Pokaz(wyj);
     return wyj;
@@ -652,17 +769,4 @@ istream &operator>>(istream &wej, Wielomian &w)
     getline(wej >> ws, napis);
     w = Wielomian(napis.c_str());
     return wej;
-}
-
-Wielomian UtworzJednomian(double wspolczynniki, int stopien)
-{
-    double tab[stopien + 1]{};
-    tab[stopien] = wspolczynniki;
-
-    return Wielomian(tab, stopien + 1);
-}
-
-Jednomian::Jednomian(double wspolczynniki, int stopien)
-    : Wielomian(UtworzJednomian(wspolczynniki, stopien))
-{
 }

@@ -1,20 +1,17 @@
 #include <iostream>
 
-class Wielomian
+class Wielomian;
+
+class BazaWielomianu
 {
-private:
-    double *wsp;
+protected:
     int stopien;
     bool poprawny;
 
-    void Normalizuj();
+    BazaWielomianu(int stopien = 0, bool poprawny = true);
 
 public:
-    Wielomian();
-    Wielomian(const char *napis);
-    Wielomian(const double tab[], int liczba);
-    Wielomian(const Wielomian &w);
-    ~Wielomian();
+    virtual ~BazaWielomianu() {}
 
     int Stopien() const { return stopien; }
     bool Poprawny() const { return poprawny; }
@@ -23,48 +20,81 @@ public:
 
     Wielomian Pochodna() const;
 
-    Wielomian &operator+=(const Wielomian &w);
-    Wielomian operator+(const Wielomian &w) const;
+    double operator()(double punkt) const;
+    virtual double operator[](int i) const = 0;
+};
 
-    Wielomian &operator-=(const Wielomian &w);
-    Wielomian operator-(const Wielomian &w) const;
+class Wielomian : public BazaWielomianu
+{
+private:
+    double *wsp;
 
-    Wielomian &operator*=(const Wielomian &w);
-    Wielomian operator*(const Wielomian &w) const;
+    void Normalizuj();
 
-    Wielomian &operator/=(const Wielomian &w);
-    Wielomian operator/(const Wielomian &w) const;
+public:
+    Wielomian();
+    Wielomian(const char *napis);
+    Wielomian(const double tab[], int liczba);
+    Wielomian(const BazaWielomianu &w);
+    Wielomian(const Wielomian &w);
+    ~Wielomian();
 
-    Wielomian &operator%=(const Wielomian &w);
-    Wielomian operator%(const Wielomian &w) const;
+    Wielomian &operator+=(const BazaWielomianu &w);
+    Wielomian &operator-=(const BazaWielomianu &w);
+    Wielomian &operator*=(const BazaWielomianu &w);
+    Wielomian &operator/=(const BazaWielomianu &w);
+    Wielomian &operator%=(const BazaWielomianu &w);
 
     Wielomian &operator=(const Wielomian &w);
 
-    double operator()(double punkt) const;
     double operator[](int i) const;
 };
 
-Wielomian operator+(const Wielomian &w, double liczba);
-Wielomian operator+(double liczba, const Wielomian &w);
+class Jednomian : public BazaWielomianu
+{
+private:
+    double wsp;
 
-Wielomian operator-(const Wielomian &w, double liczba);
-Wielomian operator-(double liczba, const Wielomian &w);
+    void Normalizuj();
 
-Wielomian operator*(const Wielomian &w, double liczba);
-Wielomian operator*(double liczba, const Wielomian &w);
+public:
+    Jednomian(double wspolczynnik, int stopien);
 
-Wielomian operator/(const Wielomian &w, double liczba);
+    Jednomian &operator*=(const Jednomian &j);
+    Jednomian &operator/=(const Jednomian &j);
+    Jednomian &operator%=(const Jednomian &j);
 
-std::ostream &operator<<(std::ostream &wyj, const Wielomian &w);
+    double operator[](int i) const;
+};
+
+Wielomian operator+(const BazaWielomianu &a, const BazaWielomianu &b);
+Wielomian operator-(const BazaWielomianu &a, const BazaWielomianu &b);
+Wielomian operator*(const BazaWielomianu &a, const BazaWielomianu &b);
+Wielomian operator/(const BazaWielomianu &a, const BazaWielomianu &b);
+Wielomian operator%(const BazaWielomianu &a, const BazaWielomianu &b);
+
+Jednomian operator*(const Jednomian &a, const Jednomian &b);
+Jednomian operator/(const Jednomian &a, const Jednomian &b);
+Jednomian operator%(const Jednomian &a, const Jednomian &b);
+
+Wielomian operator+(const BazaWielomianu &w, double liczba);
+Wielomian operator+(double liczba, const BazaWielomianu &w);
+
+Wielomian operator-(const BazaWielomianu &w, double liczba);
+Wielomian operator-(double liczba, const BazaWielomianu &w);
+
+Wielomian operator*(const BazaWielomianu &w, double liczba);
+Wielomian operator*(double liczba, const BazaWielomianu &w);
+Jednomian operator*(const Jednomian &j, double liczba);
+Jednomian operator*(double liczba, const Jednomian &j);
+
+Wielomian operator/(const BazaWielomianu &w, double liczba);
+Jednomian operator/(const Jednomian &j, double liczba);
+
+std::ostream &operator<<(std::ostream &wyj, const BazaWielomianu &w);
 std::istream &operator>>(std::istream &wej, Wielomian &w);
 
 void pomidOdstepy(const char *&napis);
 int rozpoznajStopien(const char napis[]);
 const char *analizujJednomian(const char napis[], int stopien, double wsp[]);
 int analizujJednomiany(const char napis[], int stopien, double wsp[]);
-
-class Jednomian : public Wielomian
-{
-public:
-    Jednomian(double wspolczynniki, int stopien);
-};

@@ -130,10 +130,53 @@ int main()
     else
         cout << "  Niepoprawny wielomian\n";
 
-    cout << "\n[10] Klasa Jednomian jako potomna klasy Wielomian\n";
-    Jednomian o(5, 3);
+    cout << "\n[10] KLASA JEDNOMIAN\n";
 
-    cout << "Jednomian: " << o;
+    Jednomian o(6, 3);
+    Jednomian r(2, 1);
+
+    cout << "  O = " << o;
+    cout << "  R = " << r;
+    cout << "  O(2) = " << o(2) << ", O[3] = " << o[3] << ", O[1] = " << o[1] << "\n";
+    cout << "  O' = " << o.Pochodna();
+
+    cout << "\n  wynikiem jest Jednomian:\n";
+
+    Jednomian iloczyn = o * r;
+    Jednomian iloraz = o / r;
+    Jednomian reszta = r % o;
+    Jednomian potrojony = 3 * o;
+
+    cout << "  O * R = " << iloczyn;
+    cout << "  O / R = " << iloraz;
+    cout << "  R % O = " << reszta;
+    cout << "  3 * O = " << potrojony;
+
+    cout << "\n  wynikiem jest Wielomian:\n";
+    cout << "  O + R = " << o + r;
+    cout << "  O - R = " << o - r;
+    cout << "  O + 1 = " << o + 1;
+
+    cout << "\n[11] BAZA: JEDNOMIAN Z WIELOMIANEM\n";
+
+    Wielomian s("x^2+3x+1");
+
+    cout << "  S = " << s;
+    cout << "  S + R = " << s + r;
+    cout << "  R - S = " << r - s;
+    cout << "  S * R = " << s * r;
+    cout << "  S / R = " << s / r;
+    cout << "  S % R = " << s % r;
+
+    s += o;
+    cout << "  S += O  ->  S = " << s;
+
+    const BazaWielomianu *baza[] = {&s, &o, &r};
+
+    cout << "\n  przez wskaznik na BazaWielomianu:\n";
+
+    for (const BazaWielomianu *w : baza)
+        cout << "  stopien " << w->Stopien() << ", wartosc dla x = 2: " << (*w)(2) << ", " << *w;
 
     return 0;
 }
